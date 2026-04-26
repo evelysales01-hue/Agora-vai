@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CRM Evely</title>
+<style>
+*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;background:#f4f6f8;color:#1f2937}header{background:#111827;color:white;padding:18px;text-align:center}main{padding:16px;max-width:900px;margin:auto}.card{background:white;border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 2px 8px #0001}input,select,textarea,button{width:100%;padding:12px;margin:6px 0;border:1px solid #d1d5db;border-radius:10px;font-size:16px}button{background:#111827;color:white;border:0;font-weight:bold}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs{display:flex;gap:8px;margin-bottom:12px}.tabs button{background:#e5e7eb;color:#111827}.tabs button.active{background:#111827;color:white}.hidden{display:none}.item{border-top:1px solid #eee;padding:10px 0}.small{font-size:13px;color:#6b7280}.green{background:#16a34a}.red{background:#dc2626}.whats{background:#25D366;color:white;text-decoration:none;display:block;padding:12px;border-radius:10px;text-align:center;font-weight:bold;margin-top:8px}.total{font-size:20px;font-weight:bold}</style>
+</head>
+<body>
+<header><h1>CRM Evely</h1><p>Clientes • Ambientes • Ticket • Aniversários</p></header>
+<main>
+<div class="tabs">
+<button class="active" onclick="showTab('clientes',this)">Clientes</button>
+<button onclick="showTab('vendedores',this)">Vendedores</button>
+<button onclick="showTab('aniversarios',this)">Aniversários</button>
+</div>
+<section id="clientes" class="tab">
+<div class="card"><h2>Cadastrar cliente</h2><input id="nome" placeholder="Nome completo"><div class="grid"><input id="nascimento" type="date"><input id="telefone" placeholder="WhatsApp com DDD"></div><div class="grid"><input id="cpf" placeholder="CPF"><input id="rg" placeholder="RG"></div><input id="endereco" placeholder="Endereço"><select id="vendedor"></select><textarea id="obs" placeholder="Observações"></textarea><button onclick="addCliente()">Salvar cliente</button></div>
+<div class="card"><h2>Clientes cadastrados</h2><div id="listaClientes"></div></div>
+</section>
+<section id="vendedores" class="tab hidden"><div class="card"><h2>Vendedores</h2><input id="nomeVendedor" placeholder="Nome do vendedor"><button onclick="addVendedor()">Adicionar vendedor</button><div id="listaVendedores"></div></div></section>
+<section id="aniversarios" class="tab hidden"><div class="card"><h2>Aniversariantes de hoje</h2><div id="listaAniversarios"></div></div></section>
+</main>
+<script>
+let clientes=JSON.parse(localStorage.getItem('clientes')||'[]');let vendedores=JSON.parse(localStorage.getItem('vendedores')||'["Vendedor 1","Vendedor 2","Vendedor 3","Vendedor 4"]');
+function save(){localStorage.setItem('clientes',JSON.stringify(clientes));localStorage.setItem('vendedores',JSON.stringify(vendedores));render()}
+function moeda(v){return Number(v||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'})}
+function showTab(id,btn){document.querySelectorAll('.tab').forEach(t=>t.classList.add('hidden'));document.getElementById(id).classList.remove('hidden');document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));btn.classList.add('active');render()}
+function addVendedor(){let n=document.getElementById('nomeVendedor').value.trim();if(!n)return;vendedores.push(n);document.getElementById('nomeVendedor').value='';save()}
+function addCliente(){let c={id:Date.now(),nome:nome.value,nascimento:nascimento.value,telefone:telefone.value,cpf:cpf.value,rg:rg.value,endereco:endereco.value,vendedor:vendedor.value,obs:obs.value,produtos:[]};if(!c.nome)return alert('Informe o nome.');clientes.push(c);['nome','nascimento','telefone','cpf','rg','endereco','obs'].forEach(i=>document.getElementById(i).value='');save()}
+function addProduto(id){let amb=prompt('Ambiente/produto: exemplo Cozinha, Sala, Suíte Master');if(!amb)return;let val=prompt('Valor do ticket:');clientes.find(c=>c.id===id).produtos.push({ambiente:amb,valor:Number((val||'0').replace(',','.'))});save()}
+function delCliente(id){if(confirm('Excluir cliente?')){clientes=clientes.filter(c=>c.id!==id);save()}}
+function delProduto(cid,i){clientes.find(c=>c.id===cid).produtos.splice(i,1);save()}
+function msg(c){return `Olá, ${c.nome}! Hoje é um dia muito especial e queremos te desejar um feliz aniversário, com muita saúde, alegria e realizações. Que seu novo ciclo seja incrível! 🎉`}
+function wa(c){let tel=(c.telefone||'').replace(/\D/g,'');if(!tel.startsWith('55'))tel='55'+tel;return `https://wa.me/${tel}?text=${encodeURIComponent(msg(c))}`}
+function render(){vendedor.innerHTML=vendedores.map(v=>`<option>${v}</option>`).join('');listaVendedores.innerHTML=vendedores.map((v,i)=>`<div class='item'>${v} <button class='red' onclick='vendedores.splice(${i},1);save()'>Excluir</button></div>`).join('');listaClientes.innerHTML=clientes.map(c=>{let total=c.produtos.reduce((s,p)=>s+Number(p.valor||0),0);return `<div class='item'><h3>${c.nome}</h3><div class='small'>${c.vendedor||''} • ${c.telefone||''}</div><p>${c.endereco||''}</p><div class='total'>Ticket: ${moeda(total)}</div>${c.produtos.map((p,i)=>`<p>• ${p.ambiente}: ${moeda(p.valor)} <button class='red' onclick='delProduto(${c.id},${i})'>Remover</button></p>`).join('')}<button onclick='addProduto(${c.id})'>Adicionar ambiente/produto</button><a class='whats' href='${wa(c)}' target='_blank'>Enviar WhatsApp</a><button class='red' onclick='delCliente(${c.id})'>Excluir cliente</button></div>`}).join('')||'<p>Nenhum cliente ainda.</p>';let hoje=new Date(),d=String(hoje.getDate()).padStart(2,'0'),m=String(hoje.getMonth()+1).padStart(2,'0');let anivers=clientes.filter(c=>c.nascimento&&c.nascimento.slice(5)==`${m}-${d}`);listaAniversarios.innerHTML=anivers.map(c=>`<div class='item'><h3>${c.nome}</h3><p>${msg(c)}</p><a class='whats' href='${wa(c)}' target='_blank'>Enviar mensagem no WhatsApp</a></div>`).join('')||'<p>Nenhum aniversariante hoje.</p>'}
+render();
+</script>
+</body></html>
